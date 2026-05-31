@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Ladder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e0f;
+    --surface: #161618;
+    --surface2: #1e1e21;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8e6e0;
+    --muted: #7a7875;
+    --accent: #c8a96e;
+    --accent2: #a07840;
+    --done: #4a7c59;
+    --done-text: #8fcca3;
+    --rung-w: 280px;
+    --rung-gap: 52px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    color: var(--accent);
+    letter-spacing: 0.01em;
+  }
+  .stats {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .stats span { color: var(--text); }
+
+  main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    width: 280px;
+    min-width: 240px;
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    overflow-y: auto;
+  }
+  .sidebar h2 {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+  .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  input[type="text"] {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: var(--accent2); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  .btn {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.55rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+  .btn:hover { background: var(--border2); border-color: rgba(255,255,255,0.22); }
+  .btn.primary {
+    background: var(--accent2);
+    border-color: var(--accent);
+    color: #1a1208;
+    font-weight: 500;
+  }
+  .btn.primary:hover { background: var(--accent); }
+
+  .divider { height: 1px; background: var(--border); margin: 0.25rem 0; }
+
+  .edit-panel {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 1rem;
+    display: none;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .edit-panel.active { display: flex; }
+  .edit-panel label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .ladder-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 3rem 2rem 6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .ladder-wrap {
+    width: var(--rung-w);
+    display: flex;
+    flex-direction: column-reverse;
+    position: relative;
+  }
+
+  /* Side rails */
+  .ladder-wrap::before,
+  .ladder-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 3px;
+    background: linear-gradient(to bottom,
+      transparent 0%,
+      var(--border2) 5%,
+      var(--border2) 95%,
+      transparent 100%
+    );
+    border-radius: 2px;
+  }
+  .ladder-wrap::before { left: 18px; }
+  .ladder-wrap::after { right: 18px; }
+
+  .rung {
+    position: relative;
+    height: var(--rung-gap);
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .rung-bar {
+    position: absolute;
+    left: 18px; right: 18px;
+    height: 2px;
+    background: var(--border2);
+    border-radius: 2px;
+    transition: background 0.3s, height 0.2s;
+  }
+
+  .rung.done .rung-bar {
+    background: var(--done);
+    box-shadow: 0 0 8px rgba(74, 124, 89, 0.4);
+    height: 3px;
+  }
+
+  .rung-label {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+    white-space: nowrap;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .rung:hover .rung-label {
+    color: var(--text);
+    border-color: rgba(255,255,255,0.2);
+    max-width: 220px;
+  }
+
+  .rung.done .rung-label {
+    color: var(--done-text);
+    border-color: rgba(74,124,89,0.5);
+    background: rgba(74,124,89,0.12);
+  }
+
+  .rung.current .rung-label {
+    color: var(--accent);
+    border-color: var(--accent2);
+    background: rgba(200,169,110,0.1);
+    font-weight: 500;
+  }
+
+  .rung-num {
+    position: absolute;
+    right: -28px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.6rem;
+    color: var(--border2);
+    width: 20px;
+    text-align: right;
+  }
+  .rung.done .rung-num { color: var(--done); }
+  .rung.current .rung-num { color: var(--accent2); }
+
+  /* checkmark on done rungs */
+  .rung.done::before {
+    content: '✓';
+    position: absolute;
+    left: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.6rem;
+    color: var(--done);
+    z-index: 3;
+  }
+
+  .ground {
+    width: var(--rung-w);
+    padding: 0.5rem 0;
+    text-align: center;
+    font-size: 0.6rem;
+    color: var(--border2);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .top-flag {
+    width: var(--rung-w);
+    text-align: center;
+    padding: 1rem 0 2rem;
+    font-size: 1.5rem;
+    opacity: 0.15;
+    transition: opacity 0.5s;
+  }
+  .top-flag.lit { opacity: 1; animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { filter: drop-shadow(0 0 4px gold); }
+    50% { filter: drop-shadow(0 0 14px gold); }
+  }
+
+  .progress-bar-wrap {
+    width: var(--rung-w);
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent2);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .empty-hint {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-align: center;
+    padding: 3rem 1rem;
+    line-height: 1.8;
+  }
+
+  .rung-menu {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 0.4rem 0;
+    z-index: 100;
+    min-width: 160px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    display: none;
+  }
+  .rung-menu.open { display: block; }
+  .rung-menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    text-align: left;
+  }
+  .rung-menu { pointer-events: auto; }
+  .rung-menu button:hover { background: var(--border); }
+  .rung-menu button.del { color: #c07070; }
+  .rung-menu .menu-title {
+    font-size: 0.65rem;
+    color: var(--muted);
+    padding: 0.3rem 1rem 0.4rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.2rem;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  @media (max-width: 600px) {
+    .sidebar { width: 100%; min-width: unset; border-right: none; border-bottom: 1px solid var(--border); }
+    main { flex-direction: column; overflow: visible; }
+    .ladder-area { padding: 2rem 1rem 5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>my ladder</h1>
+  <div class="stats" id="stats-text">0 steps climbed</div>
+</header>
+
+<main>
+  <aside class="sidebar">
+    <div>
+      <h2>Add a step</h2>
+      <div class="input-group">
+        <input type="text" id="new-task" placeholder="e.g. study closures in JS" maxlength="60" />
+        <button class="btn primary" onclick="addTask()">+ add to ladder</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div id="edit-section" class="edit-panel">
+      <h2>Edit step</h2>
+      <label>task name</label>
+      <input type="text" id="edit-input" maxlength="60" />
+      <div style="display:flex; gap:0.5rem; margin-top:0.25rem;">
+        <button class="btn primary" style="flex:1" onclick="saveEdit()">save</button>
+        <button class="btn" onclick="cancelEdit()">cancel</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <h2>Legend</h2>
+      <div style="display:flex; flex-direction:column; gap:0.4rem; font-size:0.7rem; color:var(--muted);">
+        <span style="color:var(--muted)">— upcoming step</span>
+        <span style="color:var(--accent)">— current step</span>
+        <span style="color:var(--done-text)">✓ completed step</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <h2>Actions</h2>
+      <button class="btn" style="width:100%; font-size:0.7rem;" onclick="exportData()">⬇ export backup</button>
+      <div style="margin-top:0.4rem;">
+        <button class="btn" style="width:100%; font-size:0.7rem;" onclick="document.getElementById('import-file').click()">⬆ import backup</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+      </div>
+    </div>
+  </aside>
+
+  <section class="ladder-area" id="ladder-area"></section>
+</main>
+
+<div class="rung-menu" id="rung-menu">
+  <div class="menu-title" id="menu-title"></div>
+  <button data-action="toggle">✓ mark done / undone</button>
+  <button data-action="edit">✎ edit task</button>
+  <button data-action="up">↑ move up</button>
+  <button data-action="down">↓ move down</button>
+  <button class="del" data-action="delete">✕ delete step</button>
+</div>
+
+<script>
+const STORAGE_KEY = 'myladder_v1';
+let data = load();
+
+function load() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    return s ? JSON.parse(s) : { tasks: [] };
+  } catch { return { tasks: [] }; }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function addTask() {
+  const inp = document.getElementById('new-task');
+  const val = inp.value.trim();
+  if (!val) return;
+  data.tasks.push({ text: val, done: false });
+  save();
+  inp.value = '';
+  render();
+}
+
+document.getElementById('new-task').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTask();
+});
+
+function render() {
+  const area = document.getElementById('ladder-area');
+  const tasks = data.tasks;
+
+  if (!tasks.length) {
+    area.innerHTML = `<div class="empty-hint">Add your first step on the left.<br>Each small step gets you closer to the top. ↑</div>`;
+    updateStats();
+    return;
+  }
+
+  let currentIdx = -1;
+  for (let i = 0; i < tasks.length; i++) {
+    if (!tasks[i].done) { currentIdx = i; break; }
+  }
+  const allDone = currentIdx === -1;
+  const doneCount = tasks.filter(t => t.done).length;
+  const pct = Math.round(doneCount / tasks.length * 100);
+
+  let html = '';
+  html += `<div class="top-flag ${allDone ? 'lit' : ''}">🚩</div>`;
+  html += `<div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>`;
+  html += `<div class="ladder-wrap">`;
+
+  for (let i = 0; i < tasks.length; i++) {
+    const t = tasks[i];
+    const cls = t.done ? 'done' : (i === currentIdx ? 'current' : '');
+    html += `<div class="rung ${cls}" onclick="openMenu(event,${i})">
+      <div class="rung-bar"></div>
+      <div class="rung-label">${esc(t.text)}</div>
+      <div class="rung-num">${i + 1}</div>
+    </div>`;
+  }
+
+  html += `</div>`;
+  html += `<div class="ground">ground</div>`;
+
+  area.innerHTML = html;
+  updateStats(doneCount, tasks.length);
+}
+
+function updateStats(done, total) {
+  const el = document.getElementById('stats-text');
+  if (!total) { el.textContent = 'no steps yet'; return; }
+  const pct = Math.round(done / total * 100);
+  el.innerHTML = `<span>${done}</span>/${total} steps &nbsp;·&nbsp; <span>${pct}%</span> climbed`;
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let menuIdx = -1;
+
+function openMenu(e, idx) {
+  e.stopPropagation();
+  menuIdx = idx;
+  const menu = document.getElementById('rung-menu');
+  document.getElementById('menu-title').textContent = data.tasks[idx].text;
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 180) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 200) + 'px';
+  menu.classList.add('open');
+}
+
+function closeMenu() {
+  document.getElementById('rung-menu').classList.remove('open');
+  menuIdx = -1;
+}
+
+document.addEventListener('click', function(e) {
+  const menu = document.getElementById('rung-menu');
+  if (!menu.contains(e.target)) closeMenu();
+});
+
+document.getElementById('rung-menu').addEventListener('click', function(e) {
+  const btn = e.target.closest('[data-action]');
+  if (!btn || menuIdx < 0) return;
+  const action = btn.dataset.action;
+  const idx = menuIdx;
+
+  if (action === 'toggle') {
+    data.tasks[idx].done = !data.tasks[idx].done;
+    save(); render(); closeMenu();
+
+  } else if (action === 'edit') {
+    editIdx = idx;
+    document.getElementById('edit-input').value = data.tasks[idx].text;
+    document.getElementById('edit-section').classList.add('active');
+    document.getElementById('edit-input').focus();
+    closeMenu();
+
+  } else if (action === 'up') {
+    if (idx < data.tasks.length - 1) {
+      [data.tasks[idx], data.tasks[idx+1]] = [data.tasks[idx+1], data.tasks[idx]];
+      save(); render();
+    }
+    closeMenu();
+
+  } else if (action === 'down') {
+    if (idx > 0) {
+      [data.tasks[idx], data.tasks[idx-1]] = [data.tasks[idx-1], data.tasks[idx]];
+      save(); render();
+    }
+    closeMenu();
+
+  } else if (action === 'delete') {
+    data.tasks.splice(idx, 1);
+    save(); render(); closeMenu();
+  }
+});
+
+let editIdx = -1;
+
+function saveEdit() {
+  if (editIdx < 0) return;
+  const val = document.getElementById('edit-input').value.trim();
+  if (!val) return;
+  data.tasks[editIdx].text = val;
+  save(); render(); cancelEdit();
+}
+
+function cancelEdit() {
+  editIdx = -1;
+  document.getElementById('edit-section').classList.remove('active');
+}
+
+document.getElementById('edit-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveEdit();
+  if (e.key === 'Escape') cancelEdit();
+});
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ladder-backup.json';
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed.tasks && Array.isArray(parsed.tasks)) {
+        data = parsed; save(); render();
+        alert('Imported ' + data.tasks.length + ' steps!');
+      } else { alert('Invalid backup file.'); }
+    } catch { alert('Could not read file.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+render();
+</script>
+</body>
+</html>
